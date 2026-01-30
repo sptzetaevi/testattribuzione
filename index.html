@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Questionario Stile di Attribuzione - Fac-simile</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background: #f6f7f9; color: #111; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 18px; }
+    header { background: #fff; border-radius: 14px; padding: 16px 18px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 6px 0; line-height: 1.35; }
+    .note { font-size: 13px; color: #444; }
+
+    .card { background: #fff; border-radius: 14px; padding: 16px 18px; margin-top: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+    .section-title { margin: 0 0 10px; font-size: 16px; }
+    .item { border: 1px solid #e6e7ea; border-radius: 12px; padding: 12px; margin: 10px 0; }
+    .item-head { display: flex; gap: 10px; align-items: flex-start; }
+    .num { width: 30px; height: 30px; border-radius: 999px; background: #eef1f7; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+    .stmt { flex: 1; }
+    .choices { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    label.choice { border: 1px solid #d9dbe2; padding: 8px 10px; border-radius: 10px; cursor: pointer; user-select: none; }
+    label.choice input { margin-right: 8px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    button { border: 0; border-radius: 12px; padding: 10px 12px; cursor: pointer; font-weight: 700; }
+    button.primary { background: #1f6feb; color: #fff; }
+    button.secondary { background: #eef1f7; color: #111; }
+    button.danger { background: #ffe9ea; color: #7a0b14; }
+
+    .results-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 860px) { .results-grid { grid-template-columns: 1fr 1fr; } }
+    .kpi { border: 1px solid #e6e7ea; border-radius: 12px; padding: 12px; }
+    .kpi h3 { margin: 0 0 6px; font-size: 14px; }
+    .kpi .score { font-size: 22px; font-weight: 800; margin: 4px 0; }
+    .kpi .meta { font-size: 13px; color: #444; }
+
+    .summary { border: 1px dashed #cfd5e3; border-radius: 12px; padding: 12px; background: #fbfcff; }
+    .warn { color: #7a0b14; background: #fff5f5; border: 1px solid #ffd0d4; padding: 10px 12px; border-radius: 12px; }
+    .small { font-size: 12px; color: #555; }
+    .muted { color: #666; }
+    .sticky { position: sticky; top: 0; z-index: 10; padding-top: 12px; }
+    .progress { height: 10px; background: #eef1f7; border-radius: 999px; overflow: hidden; }
+    .bar { height: 100%; width: 0%; background: #1f6feb; transition: width .2s ease; }
+    .topline { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    .pill { font-size: 12px; background:#eef1f7; padding:6px 10px; border-radius: 999px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="sticky">
+      <h1>Questionario sullo stile di attribuzione (fac-simile)</h1>
+      <p class="note">
+        Seleziona per ogni frase <b>MI RICONOSCO</b> oppure <b>NON MI RICONOSCO</b>.
+        Poi premi <b>Calcola risultati</b>.
+      </p>
+      <div class="topline">
+        <div style="flex:1; min-width:240px;">
+          <div class="progress" aria-label="progresso compilazione"><div id="bar" class="bar"></div></div>
+          <p class="small muted" id="progressText">0/20 risposte compilate</p>
+        </div>
+        <div class="pill" id="statusPill">In compilazione</div>
+      </div>
+      <div class="toolbar">
+        <button class="primary" id="btnCalc">Calcola risultati</button>
+        <button class="secondary" id="btnPrint" title="Stampa la pagina">Stampa</button>
+        <button class="danger" id="btnReset" title="Azzera tutte le risposte">Reset</button>
+      </div>
+    </header>
+
+    <div class="card" id="testCard">
+      <h2 class="section-title">Domande</h2>
+      <div id="items"></div>
+      <p class="small muted">
+        Nota: questo strumento è <b>orientativo</b> e non sostituisce questionari standardizzati o valutazioni cliniche.
+      </p>
+    </div>
+
+    <div class="card" id="resultsCard">
+      <h2 class="section-title">Risultati</h2>
+
+      <div id="missingBox" class="warn hidden">
+        Attenzione: mancano alcune risposte. Puoi comunque calcolare, ma i punteggi saranno parziali.
+      </div>
+
+      <div class="results-grid" id="kpis"></div>
+
+      <div class="summary" style="margin-top:12px;">
+        <h3 style="margin:0 0 8px; font-size:14px;">Profilo sintetico (fac-simile descrittivo)</h3>
+        <p id="profileText" style="margin:0; white-space:pre-wrap;"></p>
+        <p class="small muted" style="margin-top:10px;">
+          *Le fasce sono indicative: <b>0–2</b> area fragile/critica, <b>3–4</b> intermedia/oscillante, <b>≥5</b> funzionale.
+        </p>
+      </div>
+
+      <div class="small muted" style="margin-top:12px;">
+        <b>Codifica:</b> MI RICONOSCO = 1, NON MI RICONOSCO = 0.
+        Item inversi (autovalutazione): 6, 14, 17, 18 (qui MI RICONOSCO vale 0).
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // --- DATA ----------------------------------------------------------
+  const questions = [
+    { id: 1,  text: "Quando ottengo un buon risultato, penso che sia soprattutto merito delle mie capacità." },
+    { id: 2,  text: "Se riesco bene in qualcosa, credo che sia perché mi sono impegnato/a." },
+    { id: 3,  text: "Quando va tutto bene, penso che sia stato soprattutto un colpo di fortuna." },
+    { id: 4,  text: "Se ottengo un successo, penso che non sempre dipenda davvero da me." },
+    { id: 5,  text: "Quando raggiungo un obiettivo, sento di avere avuto un ruolo importante nel risultato." },
+    { id: 6,  text: "Quando qualcosa va male, penso di non essere abbastanza capace.", reverse: true },
+    { id: 7,  text: "Se fallisco, credo che dipenda soprattutto da fattori esterni (situazione, persone, fortuna)." },
+    { id: 8,  text: "Quando non riesco in un compito, penso che avrei potuto fare di più." },
+    { id: 9,  text: "Se qualcosa va storto, penso che probabilmente andrà così anche in futuro." },
+    { id: 10, text: "Quando incontro una difficoltà, credo che sia legata solo a quella situazione specifica." },
+    { id: 11, text: "Penso che le mie capacità possano migliorare con il tempo e l’impegno." },
+    { id: 12, text: "Quando non riesco, ho la sensazione di non poter fare molto per cambiare le cose." },
+    { id: 13, text: "Credo che l’impegno personale possa fare la differenza anche quando qualcosa è difficile." },
+    { id: 14, text: "Quando sbaglio, penso che sia un segno che “sono fatto/a così”.", reverse: true },
+    { id: 15, text: "Anche dopo un insuccesso, penso di poter migliorare la prossima volta." },
+    { id: 16, text: "Tendo a pensare che ciò che mi accade dipenda poco da me." },
+    { id: 17, text: "Quando le cose vanno male, faccio fatica a riconoscere i miei punti di forza.", reverse: true },
+    { id: 18, text: "Se una cosa non riesce, penso che non valga la pena riprovarci.", reverse: true },
+    { id: 19, text: "Riesco a distinguere tra un errore e il valore che do a me stesso/a." },
+    { id: 20, text: "Penso che una difficoltà non definisca chi sono come persona." },
+  ];
+
+  // Dimensioni (come nella griglia che ti ho dato)
+  const dimensions = [
+    {
+      key: "interna",
+      title: "Attribuzione interna",
+      desc: "Successi/difficoltà spiegati con capacità o impegno",
+      items: [1,2,5,8,13]
+    },
+    {
+      key: "esterna",
+      title: "Attribuzione esterna",
+      desc: "Successi/difficoltà spiegati con fortuna/contesto/altri",
+      items: [3,4,7,16]
+    },
+    {
+      key: "stabile_rigida",
+      title: "Stabilità rigida",
+      desc: "“Va sempre così”, “sono fatto così”",
+      items: [9,14,18]
+    },
+    {
+      key: "instabile_mod",
+      title: "Visione modificabile",
+      desc: "Difficoltà come specifiche e migliorabili",
+      items: [10,11,15,20]
+    },
+    {
+      key: "controllabile",
+      title: "Controllabilità percepita",
+      desc: "Percezione di poter incidere con strategie/impegno",
+      items: [2,8,11,13,15]
+    },
+    {
+      key: "non_controllabile",
+      title: "Non controllabilità",
+      desc: "Percezione di scarso controllo personale",
+      items: [12,16]
+    },
+    {
+      key: "autovalutazione",
+      title: "Autovalutazione funzionale",
+      desc: "Distinzione tra errore e valore personale",
+      items: [6,14,17,18,19,20] // 6,14,17,18 sono reverse
+    }
+  ];
+
+  const reverseItems = new Set(questions.filter(q => q.reverse).map(q => q.id));
+
+  // --- UI RENDER -----------------------------------------------------
+  const itemsEl = document.getElementById("items");
+  const kpisEl = document.getElementById("kpis");
+  const profileEl = document.getElementById("profileText");
+  const missingBox = document.getElementById("missingBox");
+  const barEl = document.getElementById("bar");
+  const progressText = document.getElementById("progressText");
+  const statusPill = document.getElementById("statusPill");
+
+  function renderQuestions() {
+    itemsEl.innerHTML = "";
+    for (const q of questions) {
+      const wrap = document.createElement("div");
+      wrap.className = "item";
+      wrap.innerHTML = `
+        <div class="item-head">
+          <div class="num">${q.id}</div>
+          <div class="stmt">
+            <div>${escapeHtml(q.text)}</div>
+            <div class="choices" role="radiogroup" aria-label="Domanda ${q.id}">
+              <label class="choice">
+                <input type="radio" name="q${q.id}" value="1">
+                MI RICONOSCO
+              </label>
+              <label class="choice">
+                <input type="radio" name="q${q.id}" value="0">
+                NON MI RICONOSCO
+              </label>
+            </div>
+            ${q.reverse ? `<div class="small muted" style="margin-top:6px;">(Item inverso per l'autovalutazione)</div>` : ``}
+          </div>
+        </div>
+      `;
+      itemsEl.appendChild(wrap);
+    }
+
+    // Listener progress
+    itemsEl.addEventListener("change", () => updateProgress());
+    updateProgress();
+  }
+
+  function escapeHtml(s){
+    return s.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+  }
+
+  function updateProgress() {
+    const answered = countAnswered();
+    const total = questions.length;
+    const pct = Math.round((answered/total)*100);
+    barEl.style.width = pct + "%";
+    progressText.textContent = `${answered}/${total} risposte compilate`;
+    statusPill.textContent = (answered === total) ? "Completo" : "In compilazione";
+  }
+
+  function countAnswered() {
+    let c = 0;
+    for (const q of questions) {
+      const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+      if (checked) c++;
+    }
+    return c;
+  }
+
+  function readAnswers() {
+    const ans = new Map();
+    for (const q of questions) {
+      const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+      if (!checked) continue;
+      const raw = Number(checked.value); // 1 or 0
+      // Reverse scoring only for reverse items: MI RICONOSCO should become 0, NON MI RICONOSCO becomes 1
+      const scored = reverseItems.has(q.id) ? (raw === 1 ? 0 : 1) : raw;
+      ans.set(q.id, { raw, scored, reverse: reverseItems.has(q.id) });
+    }
+    return ans;
+  }
+
+  function bandLabel(score) {
+    if (score <= 2) return "Area fragile/critica";
+    if (score <= 4) return "Area intermedia/oscillante";
+    return "Area funzionale";
+  }
+
+  function calcDimensionScores(ans) {
+    const out = [];
+    for (const d of dimensions) {
+      let score = 0;
+      let max = d.items.length;     // each item max 1
+      let answered = 0;
+      for (const id of d.items) {
+        if (ans.has(id)) {
+          score += ans.get(id).scored;
+          answered++;
+        }
+      }
+      // We report both raw score and completeness
+      out.push({ ...d, score, max, answered });
+    }
+    return out;
+  }
+
+  function buildProfile(dimScores, answeredCount) {
+    // Simple rule-based narrative (neutral, school/ASL style)
+    const get = key => dimScores.find(d => d.key === key);
+
+    const interna = get("interna");
+    const esterna = get("esterna");
+    const controllabile = get("controllabile");
+    const nonCont = get("non_controllabile");
+    const stabile = get("stabile_rigida");
+    const mod = get("instabile_mod");
+    const auto = get("autovalutazione");
+
+    const parts = [];
+
+    // Attribution focus
+    if (interna.score >= esterna.score + 2) {
+      parts.push("Dalle risposte emerge una tendenza a spiegare gli esiti soprattutto con fattori personali (impegno/capacità), suggerendo una buona agentività percepita.");
+    } else if (esterna.score >= interna.score + 2) {
+      parts.push("Dalle risposte emerge una tendenza a spiegare gli esiti soprattutto con fattori esterni (contesto, fortuna, altri), con possibile riduzione del senso di agentività.");
+    } else {
+      parts.push("Dalle risposte emerge un profilo abbastanza bilanciato tra spiegazioni interne ed esterne degli esiti.");
+    }
+
+    // Control
+    if (controllabile.score >= 4 && nonCont.score <= 1) {
+      parts.push("Si osserva una percezione generalmente buona di controllo personale e di possibilità di incidere sugli esiti attraverso strategie e impegno.");
+    } else if (nonCont.score >= 1 && controllabile.score <= 2) {
+      parts.push("Si osserva una percezione ridotta di controllo personale, soprattutto nelle situazioni difficili, con possibile vissuto di impotenza o passività.");
+    } else {
+      parts.push("La percezione di controllo appare variabile a seconda delle situazioni.");
+    }
+
+    // Stability
+    if (stabile.score >= 2 && mod.score <= 2) {
+      parts.push("Le difficoltà tendono a essere lette in modo piuttosto stabile/rigido (generalizzante), con rischio di calo motivazionale dopo un insuccesso.");
+    } else if (mod.score >= 3 && stabile.score <= 1) {
+      parts.push("Le difficoltà tendono a essere lette come specifiche e modificabili, con orientamento al miglioramento nel tempo.");
+    } else {
+      parts.push("La lettura della stabilità delle difficoltà appare intermedia/oscillante.");
+    }
+
+    // Self-evaluation
+    if (auto.score <= 2) {
+      parts.push("Sul piano dell’autovalutazione emerge una possibile fragilità: la rappresentazione di sé potrebbe risentire degli insuccessi.");
+    } else if (auto.score >= 4) {
+      parts.push("Sul piano dell’autovalutazione emerge una buona capacità di distinguere l’errore dal valore personale.");
+    } else {
+      parts.push("Sul piano dell’autovalutazione il profilo appare intermedio.");
+    }
+
+    const tail = [
+      "",
+      `Risposte compilate: ${answeredCount}/${questions.length}.`,
+      "Nota: sintesi orientativa (fac-simile), non diagnostica."
+    ].join("\n");
+
+    return parts.join(" ") + tail;
+  }
+
+  function renderResults(dimScores, answeredCount) {
+    kpisEl.innerHTML = "";
+
+    for (const d of dimScores) {
+      const incomplete = d.answered < d.max;
+      const title = d.title + (incomplete ? " (parziale)" : "");
+      const el = document.createElement("div");
+      el.className = "kpi";
+      el.innerHTML = `
+        <h3>${escapeHtml(title)}</h3>
+        <div class="score">${d.score} <span class="muted" style="font-size:14px;">/ ${d.max}</span></div>
+        <div class="meta">
+          <div>${escapeHtml(d.desc)}</div>
+          <div style="margin-top:6px;"><b>Fascia:</b> ${bandLabel(d.score)}</div>
+          <div class="small muted" style="margin-top:6px;">Item: ${d.items.join(", ")}</div>
+        </div>
+      `;
+      kpisEl.appendChild(el);
+    }
+
+    profileEl.textContent = buildProfile(dimScores, answeredCount);
+  }
+
+  // --- ACTIONS -------------------------------------------------------
+  document.getElementById("btnCalc").addEventListener("click", () => {
+    const answeredCount = countAnswered();
+    const ans = readAnswers();
+
+    missingBox.classList.toggle("hidden", answeredCount === questions.length ? true : false);
+
+    const dimScores = calcDimensionScores(ans);
+    renderResults(dimScores, answeredCount);
+
+    // scroll to results
+    document.getElementById("resultsCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    for (const q of questions) {
+      const nodes = document.querySelectorAll(`input[name="q${q.id}"]`);
+      nodes.forEach(n => n.checked = false);
+    }
+    missingBox.classList.add("hidden");
+    kpisEl.innerHTML = "";
+    profileEl.textContent = "";
+    updateProgress();
+    document.getElementById("testCard").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+  // init
+  renderQuestions();
+})();
+</script>
+</body>
+</html>
